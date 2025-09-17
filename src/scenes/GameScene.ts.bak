@@ -1,0 +1,65 @@
+import Phaser from "phaser";
+
+export default class GameScene extends Phaser.Scene {
+    private player!: Phaser.Types.Physics.Arcade.SpriteWithDynamicBody;
+    private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
+    private collectibles!: Phaser.Physics.Arcade.Group;
+
+    constructor() {
+        super({ key: "GameScene" });
+    }
+
+    create() {
+        // Игрок
+        this.player = this.physics.add.sprite(400, 300, "circle").setScale(1);
+        this.player.setCollideWorldBounds(true);
+        this.player.body.setCircle(22); // круглый хитбокс
+        this.player.setBounce(0.2); // немного отскакивает
+
+        // Управление
+        this.cursors = this.input.keyboard.createCursorKeys();
+
+        // Группа предметов
+        this.collectibles = this.physics.add.group({
+            key: "rect",
+            repeat: 5,
+            setXY: { x: 100, y: 100, stepX: 100 },
+        });
+
+        this.collectibles.children.iterate((child) => {
+            const sprite = child as Phaser.Physics.Arcade.Image;
+            sprite.setScale(0.7);
+            sprite.setImmovable(true); // 🚀 не двигается
+        });
+
+        // Столкновения
+        this.physics.add.collider(this.player, this.collectibles, this.handleCollision, undefined, this);
+    }
+
+    update() {
+        if (!this.cursors) return;
+
+        const speed = 200;
+        this.player.setVelocity(0);
+
+        if (this.cursors.left.isDown) {
+            this.player.setVelocityX(-speed);
+        } else if (this.cursors.right.isDown) {
+            this.player.setVelocityX(speed);
+        }
+
+        if (this.cursors.up.isDown) {
+            this.player.setVelocityY(-speed);
+        } else if (this.cursors.down.isDown) {
+            this.player.setVelocityY(speed);
+        }
+    }
+
+    private handleCollision(
+        player: Phaser.GameObjects.GameObject,
+        collectible: Phaser.GameObjects.GameObject
+    ) {
+        // При касании предмет исчезает
+        collectible.destroy();
+    }
+}
